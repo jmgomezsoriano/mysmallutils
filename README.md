@@ -18,7 +18,7 @@ This module is divided into the following categories:
   * [OrderedSet](#orderedset)
   * [LRUDict](#lrudict)
   * [CallableQueueThread](#callablequeuethread)
-  * [Extract ordered keys from dictionaries](#extract-ordered-keys]
+  * [Extract ordered keys from dictionaries](#extract-ordered-keys-from-dictionaries)
 * [Text](#text)
   * [Find URLs](#find-urls)
   * [Get URLs](#get-urls)
@@ -59,7 +59,7 @@ This module is divided into the following categories:
 * [External commands](#external-commands)
 * [Configuration files](#configuration-files)
 * [Logging](#logging)
-* [Method synchronization](#method-synchronization)
+* [Function and Method synchronization](#function-and-method-synchronization)
 * [Services and Web](#services-and-web)
   * [Download a file](#download-a-file)
   * [Endpoint](#endpoint)
@@ -766,7 +766,7 @@ with CallableQueueThread(func, ArgsMode.KWARGS) as queue:
         queue.add({'a': i, 'b': 'c'})  # Call func(a=i, b='c') from i=1 to 99, executing sequentially
 ```
 
-## Extract ordered keys from dictionaries<a id="extract-ordered-keys" name="extract-ordered-keys"></a>
+## Extract ordered keys from dictionaries<a id="extract-ordered-keys-from-dictionaries" name="extract-ordered-keys-from-dictionaries"></a>
 Extracts all unique keys from a list of dictionaries, preserving the original order of their first appearance. 
 It uses `OrderedSet` from `mysutils.collections` under the hood to handle uniqueness and maintain insertion order natively.
 
@@ -1873,35 +1873,62 @@ The previous code will print the following output but with the command in red co
 curl -X POST -H "Content-Type: application/json" "http://localhost:5000/world_domination" --data '{"quantity_of_people": "everybody"}'
 ```
 
-# Method synchronization<a id="method-synchronization" name="method-synchronization"></a>
-Sometimes it is necessary to create a synchronized method.
-With @synchronized you can create a synchronized method easily:
+# Function and Method synchronization<a id="function-and-method-synchronization" name="function-and-method-synchronization"></a>
+Use `@synchronized` to serialize execution of synchronous or asynchronous (`async def`) 
+functions and methods across coroutines, threads, or processes.
+
+By default (`mode="auto"`), `@synchronized` uses an `asyncio.Lock` for `async def` callables and a `threading.Lock` for 
+synchronous callables. 
+For instance methods, locks are scoped per instance so different instances do not block one another.
 
 ```python
-from mysutils.method import synchronized
-from time import sleep
+import asyncio
 from threading import Thread
+from time import sleep
+
+from mysutils.method import synchronized
 
 num = 0
 
-# Create a class with a synchronized method
-class MyClass(object):
-    @synchronized
-    def calculate(self):
-        global num
-        print(f'Starting calculation {num}.')
-        sleep(5)
-        num += 1
-        print(f'Ending calculation {num}.')
 
-# Create two instances of the same class
-obj1, obj2 = MyClass(), MyClass()
-# Execute the method of the first object as a thread 
-thread = Thread(target=obj1.calculate)
+class MyClass:
+    @synchronized
+    def calculate(self) -> None:
+        global num
+        print(f"Starting calculation {num}.")
+        sleep(1)
+        num += 1
+        print(f"Ending calculation {num}.")
+
+
+class AsyncWorker:
+    def __init__(self) -> None:
+        self.count = 0
+
+    @synchronized
+    async def increment(self) -> int:
+        current = self.count
+        await asyncio.sleep(0.05)
+        self.count = current + 1
+        return self.count
+
+
+# Same instance called concurrently from another thread waits for the active call
+obj = MyClass()
+thread = Thread(target=obj.calculate)
 thread.start()
-sleep(1)
-# This method will wait 4 seconds more to finish the first calculate() method.
-obj1.calculate()
+sleep(0.2)
+obj.calculate()
+thread.join()
+
+# Async method example
+async def run_async() -> int:
+    worker = AsyncWorker()
+    results = await asyncio.gather(worker.increment(), worker.increment())
+    return results[-1]
+
+
+asyncio.run(run_async())
 ```
 
 # Services and Web<a id="services-and-web" name="services-and-web"></a>
