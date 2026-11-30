@@ -72,6 +72,8 @@ This module is divided into the following categories:
   * [Countdown timer](#countdown-timer)
 * [Miscellany](#miscellany)
   * [Retry function](#retry-function)
+  * [Parse variable](#parse-variable)
+  * [Conditional function](#conditional-function) 
 
 # Install
 
@@ -2151,6 +2153,19 @@ def func():
   print(1 / num)
 ```
 
+## Parse value<a id="parse-value" name="parse-value"></a>
+
+Convert a raw string into a bool, int, float, or str.
+
+````python
+from mysutils.misc import parse_value
+
+parse_value("true")    # → True (bool)
+parse_value("false")   # → False (bool)
+parse_value("42")      # → 42 (int)
+parse_value("3.14")    # → 3.14 (float)
+parse_value("hello")   # → "hello" (str)
+````
 
 ## Conditional function<a id="conditional-function" name="conditional-function"></a>
 

@@ -46,6 +46,25 @@ def retry(
 
     return decorator
 
+def parse_value(raw: str) -> Union[bool, int, float, str]:
+        """Convert a raw string into a bool, int, float, or str.
+
+        Args:
+            raw: Raw string value.
+
+        Returns:
+            The parsed value as a ``bool``, ``int``, ``float``, or the original ``str``.
+        """
+        lowered = raw.strip().lower()
+        if lowered in {"true", "false"}:
+            return lowered == "true"
+        try:
+            return int(raw)
+        except ValueError: ...
+        try:
+            return float(raw)
+        except ValueError: ...
+        return raw
 
 def conditional(func: Callable, condition: Any, *args: Any, **kwargs) -> Optional[Any]:
     """ Call a function with its arguments if the condition is True.
